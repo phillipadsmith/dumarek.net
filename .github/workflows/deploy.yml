@@ -20,6 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: withastro/action@v3
+        env:
+          # Audio is served by the Cloudflare Worker (cloudflare/audio-worker),
+          # never from this repo. Set under Settings → Secrets and variables →
+          # Actions → Variables. Not a secret: it's a public URL.
+          PUBLIC_AUDIO_BASE_URL: ${{ vars.PUBLIC_AUDIO_BASE_URL }}
 
   deploy:
     needs: build

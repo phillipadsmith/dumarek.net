@@ -10,3 +10,8 @@ public/audio/*
 *.wav
 *.flac
 *.aiff
+
+# Cloudflare Worker local state, local env
+.wrangler/
+.env
+.dev.vars

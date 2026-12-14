@@ -1,6 +1,6 @@
 # dumarek.net
 
-Static Astro site, deployed to GitHub Pages on push to `main`. Audio is hosted on Cloudflare R2, never in this repo (see below).
+Static Astro site, deployed to GitHub Pages on push to `main`. Audio is served from Cloudflare R2 by a Worker, never from this repo (see below).
 
 ```sh
 npm install
@@ -11,84 +11,95 @@ npm run build
 ## Audio player
 
 The "Recent work" and "Recent instrumentals" sections use a self-hosted
-player (`src/components/AudioPlayer.astro`). Track lists live in
-`src/data/tracks.ts`.
+player (`src/components/AudioPlayer.astro`). The track lists are in
+`src/data/tracks.json`.
 
-### Files
-
-Each entry in `src/data/tracks.ts` names its MP3 (`file`) and optional
-artwork (`art`). Current files in `public/audio/`:
-
-| Section | Audio (local only; R2 in production) | Artwork (`public/artwork/`, not yet supplied) |
-| --- | --- | --- |
-| Recent work | `believin.mp3` | `believin.jpg` |
-| Recent work | `cant-interrupt-this-party.mp3` | `cant-interrupt-this-party.jpg` |
-| Instrumentals | `floating-away.mp3` | `floating-away.jpg` |
-| Instrumentals | `vibes-all-day.mp3` | `vibes-all-day.jpg` |
-| Instrumentals | `disco-seed.mp3` | `disco-seed.jpg` |
-| Instrumentals | `the-seed.mp3` | `the-seed.jpg` |
-| Instrumentals | `express-yo-self.mp3` | `express-yo-self.jpg` |
-| Instrumentals | `martini-dry.mp3` | `martini-dry.jpg` |
-
-To add artwork, drop the JPG in and add `art: 'believin.jpg'` to that
-track's entry. To add a track, add a `track({...})` line; `id` must be
-unique across both lists.
-
-- **Audio:** MP3, 128–192 kbps. A 4-minute track at 192 kbps is about
-  6 MB, far under GitHub's 100 MB file limit.
-- **Artwork:** square JPG, 600×600, under 200 KB. Missing artwork falls
-  back to `public/artwork/placeholder.svg`.
-
-Convert a WAV master to a web MP3:
+### Adding a new track
 
 ```sh
-ffmpeg -i master.wav -codec:a libmp3lame -b:a 192k public/audio/recent-work-01.mp3
+npm run track -- add ~/Music/new-demo.wav --list work --title "New Demo" \
+  --art ~/Pictures/cover.jpg --notes "120 BPM · G minor" --year 2026
+git add src/data/tracks.json public/artwork && git commit -m "Add New Demo"
+git push
 ```
 
-### Where the audio lives (not in GitHub)
+`add` takes WAV, AIFF, FLAC or MP3 and:
+- converts it to a 192 kbps MP3 (MP3s at 200 kbps or less are used as is),
+- names it `new-demo-<content hash>.mp3` so the URL can't be guessed,
+- uploads it to the R2 bucket and keeps a copy in `public/audio/` for local preview,
+- crops the artwork to 600×600 into `public/artwork/` (artwork is committed),
+- adds it to the top of the list (`--end` for the bottom).
+
+Other commands:
+
+```sh
+npm run track -- list                    # ids, durations, missing artwork
+npm run track -- remove work-new-demo    # take it off the site (--purge also deletes the MP3 from R2)
+npm run track -- sync                    # upload everything in public/audio/ to R2
+```
+
+`--list` is `work` or `instrumentals`. `--artist` overrides "Dumarek".
+`--dry-run` skips uploads; `--local` uses the Worker's local test bucket.
+You can also edit `src/data/tracks.json` by hand (titles, order, notes).
+
+Needs `ffmpeg` (`brew install ffmpeg`).
+
+### Audio hosting (Cloudflare R2 + Worker, no DNS changes)
 
 This repo is public, so audio is **never committed**: `.gitignore` blocks
-`public/audio/*` and all `.mp3/.wav/.flac/.aiff`. Locally, files in
-`public/audio/` are served by `npm run dev` / `npm run preview`. In
-production they come from Cloudflare R2 via `PUBLIC_AUDIO_BASE_URL`.
-Until that is set up, a deploy will have silent players.
+`public/audio/*` and all `.mp3/.wav/.flac/.aiff`.
 
-File names carry a content hash (`believin-4333eec9891d.mp3`) so they
-can't be guessed. New file: `name-$(shasum -a 256 f.mp3 | cut -c1-12).mp3`.
+The MP3s live in an R2 bucket, `dumarek-audio`. The Worker in
+`cloudflare/audio-worker/` serves them at
+`https://dumarek-audio.<your-subdomain>.workers.dev` and only to the
+site's players:
+
+- requests must come from dumarek.net (`Referer`/`Origin`); other sites
+  and URLs opened directly in a browser tab get 403,
+- known AI crawlers and scraping tools (GPTBot, ClaudeBot, CCBot,
+  Bytespider, curl, python-requests, headless browsers, …) get 403,
+- every response carries `X-Robots-Tag: noindex, noai, noimageai`,
+  and the Worker's `robots.txt` disallows everything,
+- seeking works (HTTP range requests); files are cached for a year
+  (their names change whenever the audio does).
+
+The page source doesn't contain plain `.mp3` URLs, and the site's own
+`public/robots.txt` opts out of AI training crawlers.
+
+None of this is DRM. Someone who fakes the headers by hand, or records
+their speakers, can still get audio. It does stop bulk scraping, which
+is how training sets are collected.
 
 **One-time setup**
 
-1. Move dumarek.net DNS to Cloudflare (free plan). DNS is currently at
-   Fastmail: copy every existing record first, especially the Fastmail
-   MX / SPF / DKIM records and the GitHub Pages A records, then switch
-   nameservers at the registrar.
-2. Create an R2 bucket; under Settings → Custom Domains connect
-   `audio.dumarek.net`. Leave the `r2.dev` public URL **disabled**.
-3. Upload the MP3s from `public/audio/` with the same names.
-4. In Cloudflare for dumarek.net:
-   - Security → Bots: turn on **Block AI bots** (and AI Labyrinth).
-   - Security → WAF → custom rule on host `audio.dumarek.net`: block when
-     `http.referer` does not contain `dumarek.net` (hotlink protection).
-   - Rules → Transform → response header `X-Robots-Tag: noindex, noai`
-     on `audio.dumarek.net`.
-5. GitHub → Settings → Secrets and variables → Actions → **Variables**:
-   `PUBLIC_AUDIO_BASE_URL = https://audio.dumarek.net`, and pass it to
-   the build in `.github/workflows/deploy.yml`:
-   ```yaml
-   - uses: withastro/action@v3
-     env:
-       PUBLIC_AUDIO_BASE_URL: ${{ vars.PUBLIC_AUDIO_BASE_URL }}
-   ```
-   (Not a secret: it is a public URL. `PUBLIC_ARTWORK_BASE_URL` works the
-   same way for artwork, which can stay in the repo.)
+```sh
+cd cloudflare/audio-worker
+npm install
+npx wrangler login                       # opens the browser
+npx wrangler r2 bucket create dumarek-audio
+npx wrangler deploy                      # prints the workers.dev URL
+cd ../..
+npm run track -- sync                    # uploads public/audio/*.mp3
+```
 
-**What's already in the code:** audio URLs are encoded in the page
-source (no plain `.mp3` links for scrapers to grep), `preload="none"`,
-no download button, and `public/robots.txt` opts out of AI training
-crawlers (GPTBot, ClaudeBot, Google-Extended, CCBot, etc.).
+Then in GitHub → Settings → Secrets and variables → Actions →
+**Variables**, add `PUBLIC_AUDIO_BASE_URL` = the workers.dev URL (no
+trailing slash). The deploy workflow passes it to the build, and the
+build fails if it's missing, so the live site never ships silent players.
 
-None of this is DRM: a person can still record what the browser plays.
-For extra margin, upload 128 kbps previews rather than full-quality files.
+To preview locally against the real Worker, put the same line in a
+`.env` file (gitignored). Without it, `npm run dev` plays from `public/audio/`.
+
+**Testing the Worker locally**
+
+```sh
+cd cloudflare/audio-worker && npm run dev          # http://localhost:8787
+npm run track -- sync --local                      # in another terminal
+PUBLIC_AUDIO_BASE_URL=http://localhost:8787 npm run build && npm run preview
+```
+
+**Costs:** R2 includes 10 GB of storage and has no bandwidth fees;
+Workers include 100,000 requests a day. A site like this stays free.
 
 ### Analytics
 

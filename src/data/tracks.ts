@@ -1,22 +1,25 @@
 // Track lists for the home page players.
 //
-// To add the real tracks: drop the MP3 into public/audio/ and the artwork
-// into public/artwork/ using the file names below (or change the names here),
-// then fill in the real title and duration. See README.md → "Audio player".
+// The lists live in tracks.json. Edit them with the script rather than by
+// hand (it converts, uploads and fills in durations for you):
 //
-// Artwork is still missing for every track; the player shows a placeholder disc.
+//   npm run track -- add ~/Music/song.wav --list work --title "Song Title" --art cover.jpg
+//   npm run track -- list
+//
+// See README.md → "Adding a new track".
 
+import data from './tracks.json';
 import { audioUrl, artworkUrl } from '../lib/media';
 
 export interface Track {
-  /** Unique across the whole site, e.g. 'work-01'. */
+  /** Unique across the whole site, e.g. 'work-believin'. */
   id: string;
   title: string;
   /** Defaults to "Dumarek". */
   artist: string;
   /** Full URL to the MP3, built with audioUrl(). */
   src: string;
-  /** Full URL to square artwork (JPG/PNG/WebP, ~600px), built with artworkUrl(). */
+  /** Full URL to square artwork, built with artworkUrl(). */
   artwork?: string;
   /** Length in seconds. Shown before the file loads; corrected once it does. */
   duration: number;
@@ -24,11 +27,12 @@ export interface Track {
   notes?: string;
 }
 
-interface TrackInput {
+/** Shape of each entry in tracks.json. */
+export interface TrackInput {
   id: string;
   title: string;
   artist?: string;
-  /** File name in public/audio/ (or under PUBLIC_AUDIO_BASE_URL). */
+  /** File name in the audio bucket (or public/audio/ locally). */
   file: string;
   /** File name in public/artwork/ (or under PUBLIC_ARTWORK_BASE_URL). */
   art?: string;
@@ -39,6 +43,14 @@ interface TrackInput {
 
 const DEFAULT_ARTIST = 'Dumarek';
 
+// Audio is never in the repo, so a CI build without the Worker URL would ship
+// silent players. Fail the deploy instead.
+if (process.env.CI && !import.meta.env.PUBLIC_AUDIO_BASE_URL) {
+  throw new Error(
+    'PUBLIC_AUDIO_BASE_URL is not set. Add it as a GitHub Actions variable (see README → Audio hosting).',
+  );
+}
+
 function track({ file, art, artist, ...rest }: TrackInput): Track {
   return {
     ...rest,
@@ -48,18 +60,5 @@ function track({ file, art, artist, ...rest }: TrackInput): Track {
   };
 }
 
-export const recentWork: Track[] = [
-  // TODO: add artwork (art: 'believin.jpg') once exported.
-  track({ id: 'work-believin', title: 'Believin', file: 'believin-4333eec9891d.mp3', duration: 215 }),
-  track({ id: 'work-cant-interrupt-this-party', title: "Can't interrupt this party", file: 'cant-interrupt-this-party-78302a57bb16.mp3', duration: 210 }),
-];
-
-export const recentInstrumentals: Track[] = [
-  // TODO: add artwork (art: '<name>.jpg') once exported.
-  track({ id: 'inst-floating-away', title: 'Floating Away', file: 'floating-away-8cb3ad479769.mp3', duration: 212, year: 2026, notes: '120 BPM · G minor' }),
-  track({ id: 'inst-vibes-all-day', title: 'Vibes All Day', file: 'vibes-all-day-e4139f843aaa.mp3', duration: 149, year: 2025, notes: '100 BPM · A# minor' }),
-  track({ id: 'inst-disco-seed', title: 'Disco Seed', file: 'disco-seed-8f123a099400.mp3', duration: 187, year: 2025, notes: '100 BPM · F# minor' }),
-  track({ id: 'inst-the-seed', title: 'The Seed', file: 'the-seed-72514d027063.mp3', duration: 184, year: 2025, notes: '130 BPM · D minor' }),
-  track({ id: 'inst-express-yo-self', title: 'Express Yo Self', file: 'express-yo-self-0404bc79a67a.mp3', duration: 155, year: 2026, notes: '110 BPM · Bb minor' }),
-  track({ id: 'inst-martini-dry', title: 'Martini Dry', file: 'martini-dry-9d7f1260861e.mp3', duration: 265, notes: '117 BPM' }),
-];
+export const recentWork: Track[] = (data.recentWork as TrackInput[]).map(track);
+export const recentInstrumentals: Track[] = (data.recentInstrumentals as TrackInput[]).map(track);
