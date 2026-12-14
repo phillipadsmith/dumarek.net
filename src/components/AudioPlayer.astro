@@ -13,11 +13,16 @@ interface Props {
 const { tracks, label } = Astro.props;
 const first = tracks[0];
 const pad = (n: number) => String(n).padStart(2, '0');
+// Audio URLs are not written into the HTML as plain .mp3 links, so crawlers
+// that grep page source for media files don't find them. The client script
+// decodes them only when a track is played. (A light deterrent, not DRM.)
+const encodeSrc = (url: string) =>
+  btoa(String.fromCharCode(...new TextEncoder().encode(url))).split('').reverse().join('');
 const clientTracks = tracks.map(({ id, title, artist, src, artwork, duration }) => ({
   id,
   title,
   artist,
-  src,
+  src: encodeSrc(src),
   artwork: artwork ?? ARTWORK_FALLBACK,
   duration,
 }));
@@ -450,6 +455,11 @@ const clientTracks = tracks.map(({ id, title, artist, src, artwork, duration }) 
     }
   }
 
+  const decodeSrc = (s: string) =>
+    new TextDecoder().decode(
+      Uint8Array.from(atob(s.split('').reverse().join('')), (c) => c.charCodeAt(0)),
+    );
+
   const players: Player[] = [];
   let active: Player | null = null;
   const brokenArt = new Set<string>(); // artwork URLs that 404'd; don't retry them
@@ -610,7 +620,7 @@ const clientTracks = tracks.map(({ id, title, artist, src, artwork, duration }) 
       this.loadedIndex = i;
       this.reported = false;
       this.pendingSeek = null;
-      this.audio.src = this.track.src;
+      this.audio.src = decodeSrc(this.track.src);
       this.render();
     }
 

@@ -2,3 +2,11 @@ node_modules/
 dist/
 .astro/
 .DS_Store
+
+# Audio is hosted off-repo (Cloudflare R2). Never commit it; this repo is public.
+public/audio/*
+!public/audio/.gitkeep
+*.mp3
+*.wav
+*.flac
+*.aiff

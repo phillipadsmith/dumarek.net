@@ -1,6 +1,6 @@
 # dumarek.net
 
-Static Astro site, deployed to GitHub Pages on push to `main`.
+Static Astro site, deployed to GitHub Pages on push to `main`. Audio is hosted on Cloudflare R2, never in this repo (see below).
 
 ```sh
 npm install
@@ -19,7 +19,7 @@ player (`src/components/AudioPlayer.astro`). Track lists live in
 Each entry in `src/data/tracks.ts` names its MP3 (`file`) and optional
 artwork (`art`). Current files in `public/audio/`:
 
-| Section | Audio | Artwork (`public/artwork/`, not yet supplied) |
+| Section | Audio (local only; R2 in production) | Artwork (`public/artwork/`, not yet supplied) |
 | --- | --- | --- |
 | Recent work | `believin.mp3` | `believin.jpg` |
 | Recent work | `cant-interrupt-this-party.mp3` | `cant-interrupt-this-party.jpg` |
@@ -45,32 +45,50 @@ Convert a WAV master to a web MP3:
 ffmpeg -i master.wav -codec:a libmp3lame -b:a 192k public/audio/recent-work-01.mp3
 ```
 
-### Moving audio to Cloudflare R2 (keeps MP3s out of GitHub)
+### Where the audio lives (not in GitHub)
 
-Every URL is built by `src/lib/media.ts`. To serve from R2:
+This repo is public, so audio is **never committed**: `.gitignore` blocks
+`public/audio/*` and all `.mp3/.wav/.flac/.aiff`. Locally, files in
+`public/audio/` are served by `npm run dev` / `npm run preview`. In
+production they come from Cloudflare R2 via `PUBLIC_AUDIO_BASE_URL`.
+Until that is set up, a deploy will have silent players.
 
-1. Create an R2 bucket, connect a custom domain (e.g. `audio.dumarek.net`).
-2. Upload the MP3s with the same file names (at the bucket root).
-3. Set the build env var `PUBLIC_AUDIO_BASE_URL=https://audio.dumarek.net`:
-   - locally in `.env`
-   - for deploys, as a repository **variable** (Settings → Secrets and
-     variables → Actions → Variables) and pass it to the build step in
-     `.github/workflows/deploy.yml`:
-     ```yaml
-     - uses: withastro/action@v3
-       env:
-         PUBLIC_AUDIO_BASE_URL: ${{ vars.PUBLIC_AUDIO_BASE_URL }}
-     ```
-4. Delete the MP3s from `public/audio/` and commit.
+File names carry a content hash (`believin-4333eec9891d.mp3`) so they
+can't be guessed. New file: `name-$(shasum -a 256 f.mp3 | cut -c1-12).mp3`.
 
-Optional: `PUBLIC_ARTWORK_BASE_URL` does the same for artwork.
+**One-time setup**
 
-Neither value is a secret: it is a public URL baked into the page.
+1. Move dumarek.net DNS to Cloudflare (free plan). DNS is currently at
+   Fastmail: copy every existing record first, especially the Fastmail
+   MX / SPF / DKIM records and the GitHub Pages A records, then switch
+   nameservers at the registrar.
+2. Create an R2 bucket; under Settings → Custom Domains connect
+   `audio.dumarek.net`. Leave the `r2.dev` public URL **disabled**.
+3. Upload the MP3s from `public/audio/` with the same names.
+4. In Cloudflare for dumarek.net:
+   - Security → Bots: turn on **Block AI bots** (and AI Labyrinth).
+   - Security → WAF → custom rule on host `audio.dumarek.net`: block when
+     `http.referer` does not contain `dumarek.net` (hotlink protection).
+   - Rules → Transform → response header `X-Robots-Tag: noindex, noai`
+     on `audio.dumarek.net`.
+5. GitHub → Settings → Secrets and variables → Actions → **Variables**:
+   `PUBLIC_AUDIO_BASE_URL = https://audio.dumarek.net`, and pass it to
+   the build in `.github/workflows/deploy.yml`:
+   ```yaml
+   - uses: withastro/action@v3
+     env:
+       PUBLIC_AUDIO_BASE_URL: ${{ vars.PUBLIC_AUDIO_BASE_URL }}
+   ```
+   (Not a secret: it is a public URL. `PUBLIC_ARTWORK_BASE_URL` works the
+   same way for artwork, which can stay in the repo.)
 
-Discouraging casual copying (nothing a browser can play is truly hidden):
-use unguessable file names (e.g. `recent-work-01-7f3a9c.mp3`), add a
-Cloudflare hotlink-protection / WAF rule that only allows a `Referer` of
-`dumarek.net`, and upload 128 kbps previews, not masters.
+**What's already in the code:** audio URLs are encoded in the page
+source (no plain `.mp3` links for scrapers to grep), `preload="none"`,
+no download button, and `public/robots.txt` opts out of AI training
+crawlers (GPTBot, ClaudeBot, Google-Extended, CCBot, etc.).
+
+None of this is DRM: a person can still record what the browser plays.
+For extra margin, upload 128 kbps previews rather than full-quality files.
 
 ### Analytics
 
