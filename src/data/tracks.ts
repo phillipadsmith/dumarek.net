@@ -51,7 +51,7 @@ function track({ file, art, artist, ...rest }: TrackInput): Track {
 export const recentWork: Track[] = [
   // TODO: add artwork (art: 'believin.jpg') once exported.
   track({ id: 'work-believin', title: 'Believin', file: 'believin-4333eec9891d.mp3', duration: 215 }),
-  track({ id: 'work-cant-interrupt-this-party', title: "Can't interupt this party", file: 'cant-interrupt-this-party-78302a57bb16.mp3', duration: 210 }),
+  track({ id: 'work-cant-interrupt-this-party', title: "Can't interrupt this party", file: 'cant-interrupt-this-party-78302a57bb16.mp3', duration: 210 }),
 ];
 
 export const recentInstrumentals: Track[] = [
