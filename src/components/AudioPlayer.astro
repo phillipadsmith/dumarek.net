@@ -1,0 +1,786 @@
+---
+// Self-hosted playlist player. Used once per section; every instance on the
+// page shares one "only one thing plays at a time" rule (see script below).
+import type { Track } from '../data/tracks';
+import { ARTWORK_FALLBACK, formatTime } from '../lib/media';
+
+interface Props {
+  tracks: Track[];
+  /** Short name for the list, used in ARIA labels and analytics, e.g. "Recent work". */
+  label: string;
+}
+
+const { tracks, label } = Astro.props;
+const first = tracks[0];
+const pad = (n: number) => String(n).padStart(2, '0');
+const clientTracks = tracks.map(({ id, title, artist, src, artwork, duration }) => ({
+  id,
+  title,
+  artist,
+  src,
+  artwork: artwork ?? ARTWORK_FALLBACK,
+  duration,
+}));
+---
+
+{
+  first && (
+    <div
+      class="ap"
+      data-audio-player
+      data-label={label}
+      data-fallback={ARTWORK_FALLBACK}
+      data-tracks={JSON.stringify(clientTracks)}
+    >
+      <div class="deck">
+        <img
+          class="art"
+          data-art
+          src={first.artwork ?? ARTWORK_FALLBACK}
+          alt=""
+          width="160"
+          height="160"
+          loading="lazy"
+          decoding="async"
+        />
+
+        <div class="main">
+          <p class="now">
+            <span class="now-title" data-title>{first.title}</span>
+            <span class="now-artist" data-artist>{first.artist}</span>
+          </p>
+
+          <div class="controls" role="group" aria-label={`${label} player controls`}>
+            <button type="button" class="ctl" data-prev aria-label="Previous track">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M6 5h2v14H6zM20 5v14L9 12z" />
+              </svg>
+            </button>
+            <button type="button" class="ctl play" data-toggle aria-label={`Play ${first.title}`}>
+              <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M7 5h4v14H7zM13 5h4v14h-4z" />
+              </svg>
+            </button>
+            <button type="button" class="ctl" data-next aria-label="Next track">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M16 5h2v14h-2zM4 5v14l11-7z" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="progress">
+            <span class="time" data-elapsed aria-hidden="true">0:00</span>
+            <input
+              type="range"
+              class="seek"
+              data-seek
+              min="0"
+              max={Math.max(1, Math.round(first.duration))}
+              step="1"
+              value="0"
+              aria-label={`Seek in ${first.title}`}
+              aria-valuetext={`0:00 of ${formatTime(first.duration)}`}
+            />
+            <span class="time" data-total aria-hidden="true">{formatTime(first.duration)}</span>
+          </div>
+        </div>
+      </div>
+
+      <ol class="list" aria-label={`${label} tracks`}>
+        {tracks.map((t, i) => (
+          <li>
+            <button
+              type="button"
+              class="row"
+              data-index={i}
+              aria-current={i === 0 ? 'true' : undefined}
+            >
+              <span class="num" aria-hidden="true">{pad(i + 1)}</span>
+              <img
+                class="thumb"
+                src={t.artwork ?? ARTWORK_FALLBACK}
+                alt=""
+                width="44"
+                height="44"
+                loading="lazy"
+                decoding="async"
+              />
+              <span class="row-title">
+                <span class="sr-only" data-row-action>Play </span>
+                {t.title}
+              </span>
+              <span class="dur" data-row-duration>
+                <span class="sr-only">, </span>
+                {formatTime(t.duration)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      <p class="sr-only" data-status aria-live="polite" />
+      <audio preload="none" data-audio />
+    </div>
+  )
+}
+
+<style>
+  .ap {
+    margin-top: 2rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--vinyl-lift);
+    overflow: hidden;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* ---- deck: artwork + now playing + controls ---- */
+
+  .deck {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: clamp(1rem, 3vw, 1.75rem);
+    align-items: center;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .art {
+    display: block;
+    width: clamp(5rem, 16vw, 10rem);
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    background: var(--vinyl);
+  }
+
+  .main {
+    min-width: 0;
+  }
+
+  .now {
+    margin: 0 0 0.9rem;
+    max-width: none;
+  }
+
+  .now-title {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--step-1);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .now-artist {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--haze);
+    margin-top: 0.3rem;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .ctl {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--cream);
+    cursor: pointer;
+    transition: border-color 150ms ease, color 150ms ease, transform 150ms ease;
+  }
+
+  .ctl:hover {
+    border-color: var(--tangerine);
+    color: var(--tangerine);
+  }
+
+  .ctl svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: currentColor;
+  }
+
+  .play {
+    width: 3.25rem;
+    height: 3.25rem;
+    border: none;
+    background: var(--tangerine);
+    color: var(--vinyl);
+  }
+
+  .play:hover {
+    color: var(--vinyl);
+    transform: scale(1.05);
+    box-shadow: 0 8px 30px -8px rgba(232, 104, 58, 0.6);
+  }
+
+  .play svg {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+
+  .i-pause,
+  .ap[data-state='playing'] .i-play {
+    display: none;
+  }
+
+  .ap[data-state='playing'] .i-pause {
+    display: block;
+  }
+
+  /* ---- progress ---- */
+
+  .progress {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.9rem;
+  }
+
+  .time {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--haze);
+    font-variant-numeric: tabular-nums;
+    min-width: 2.6rem;
+  }
+
+  .time:last-child {
+    text-align: right;
+  }
+
+  .seek {
+    --pct: 0%;
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 1.5rem; /* generous hit area; the visible track is thinner */
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .seek::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--tangerine) var(--pct),
+      var(--line) var(--pct)
+    );
+  }
+
+  .seek::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--line);
+  }
+
+  .seek::-moz-range-progress {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--tangerine);
+  }
+
+  .seek::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: var(--cream);
+    border: none;
+  }
+
+  .seek::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--cream);
+    border: none;
+  }
+
+  .seek:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  /* ---- track list ---- */
+
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0.4rem 0;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 2ch auto 1fr auto;
+    align-items: center;
+    gap: 0.9rem;
+    width: 100%;
+    padding: 0.55rem clamp(1rem, 3vw, 1.5rem);
+    border: 0;
+    background: transparent;
+    color: var(--cream);
+    font: inherit;
+    font-size: 0.95rem;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .row:hover {
+    background: rgba(245, 237, 223, 0.04);
+  }
+
+  .row:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .num,
+  .dur {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--haze);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .thumb {
+    display: block;
+    width: 2.75rem;
+    height: 2.75rem;
+    object-fit: cover;
+    border-radius: 3px;
+    background: var(--vinyl);
+  }
+
+  .row-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .row[aria-current='true'] .row-title,
+  .row[aria-current='true'] .num {
+    color: var(--tangerine);
+  }
+
+  .row[data-unavailable] .row-title {
+    color: var(--haze);
+    text-decoration: line-through;
+  }
+
+  @media (max-width: 34rem) {
+    .deck {
+      grid-template-columns: auto 1fr;
+      align-items: start;
+    }
+
+    .main {
+      display: contents;
+    }
+
+    .now {
+      align-self: center;
+      margin: 0;
+    }
+
+    .controls,
+    .progress {
+      grid-column: 1 / -1;
+      margin-top: 0;
+    }
+
+    .controls {
+      justify-content: center;
+    }
+
+    .row {
+      gap: 0.7rem;
+    }
+  }
+</style>
+
+<script>
+  import { formatTime } from '../lib/media';
+
+  type ClientTrack = {
+    id: string;
+    title: string;
+    artist: string;
+    src: string;
+    artwork: string;
+    duration: number;
+  };
+
+  declare global {
+    interface Window {
+      gtag?: (...args: unknown[]) => void;
+    }
+  }
+
+  const players: Player[] = [];
+  let active: Player | null = null;
+  const brokenArt = new Set<string>(); // artwork URLs that 404'd; don't retry them
+
+  class Player {
+    root: HTMLElement;
+    audio: HTMLAudioElement;
+    tracks: ClientTrack[];
+    label: string;
+    fallback: string;
+    index = 0;
+    loadedIndex = -1; // which track's src is currently on the <audio>
+    reported = false; // analytics "play" already sent for the loaded track
+    dragging = false;
+    pendingSeek: number | null = null;
+
+    els: {
+      art: HTMLImageElement;
+      title: HTMLElement;
+      artist: HTMLElement;
+      toggle: HTMLButtonElement;
+      prev: HTMLButtonElement;
+      next: HTMLButtonElement;
+      seek: HTMLInputElement;
+      elapsed: HTMLElement;
+      total: HTMLElement;
+      status: HTMLElement;
+      rows: HTMLButtonElement[];
+    };
+
+    constructor(root: HTMLElement) {
+      this.root = root;
+      this.tracks = JSON.parse(root.dataset.tracks || '[]');
+      this.label = root.dataset.label || '';
+      this.fallback = root.dataset.fallback || '';
+      this.audio = root.querySelector('[data-audio]') as HTMLAudioElement;
+      const q = <T extends Element>(sel: string) => root.querySelector(sel) as T;
+      this.els = {
+        art: q('[data-art]'),
+        title: q('[data-title]'),
+        artist: q('[data-artist]'),
+        toggle: q('[data-toggle]'),
+        prev: q('[data-prev]'),
+        next: q('[data-next]'),
+        seek: q('[data-seek]'),
+        elapsed: q('[data-elapsed]'),
+        total: q('[data-total]'),
+        status: q('[data-status]'),
+        rows: Array.from(root.querySelectorAll<HTMLButtonElement>('[data-index]')),
+      };
+      this.bind();
+      this.render();
+    }
+
+    get track() {
+      return this.tracks[this.index];
+    }
+
+    bind() {
+      const { audio, els } = this;
+
+      els.toggle.addEventListener('click', () => this.toggle());
+      els.prev.addEventListener('click', () => this.prev());
+      els.next.addEventListener('click', () => this.next());
+      els.rows.forEach((row) =>
+        row.addEventListener('click', () => {
+          const i = Number(row.dataset.index);
+          if (i === this.index && this.loadedIndex === i) this.toggle();
+          else this.play(i);
+        }),
+      );
+
+      // Seek bar: native range input gives keyboard + screen reader support.
+      els.seek.addEventListener('pointerdown', () => (this.dragging = true));
+      const endDrag = () => (this.dragging = false);
+      els.seek.addEventListener('pointerup', endDrag);
+      els.seek.addEventListener('pointercancel', endDrag);
+      els.seek.addEventListener('input', () => {
+        const t = Number(els.seek.value);
+        this.paintTime(t);
+        this.seekTo(t);
+      });
+      els.seek.addEventListener('change', endDrag);
+
+      audio.addEventListener('play', () => {
+        // One track at a time across the whole page.
+        for (const p of players) if (p !== this) p.audio.pause();
+        active = this;
+        this.root.dataset.state = 'playing';
+        this.renderButtons();
+        updateMediaSession();
+      });
+      audio.addEventListener('pause', () => {
+        this.root.dataset.state = 'paused';
+        this.renderButtons();
+        setPlaybackState();
+      });
+      audio.addEventListener('playing', () => {
+        if (!this.reported) {
+          this.reported = true;
+          window.gtag?.('event', 'play', {
+            track_title: this.track.title,
+            track_id: this.track.id,
+            playlist: this.label,
+          });
+        }
+      });
+      audio.addEventListener('loadedmetadata', () => {
+        const d = audio.duration;
+        if (Number.isFinite(d) && d > 0) {
+          this.track.duration = d;
+          const rowDur = els.rows[this.index]?.querySelector('[data-row-duration]');
+          if (rowDur) rowDur.lastChild!.textContent = formatTime(d);
+        }
+        if (this.pendingSeek != null) {
+          audio.currentTime = this.pendingSeek;
+          this.pendingSeek = null;
+        }
+        this.renderProgress();
+      });
+      audio.addEventListener('timeupdate', () => {
+        this.renderProgress();
+        if (active === this) setPositionState();
+      });
+      audio.addEventListener('ended', () => {
+        if (this.index < this.tracks.length - 1) {
+          this.play(this.index + 1);
+          this.announce(`Now playing: ${this.track.title}`);
+        } else {
+          this.root.dataset.state = 'paused';
+          this.renderButtons();
+        }
+      });
+      audio.addEventListener('error', () => {
+        if (this.loadedIndex < 0 || !audio.getAttribute('src')) return;
+        const row = els.rows[this.loadedIndex];
+        row?.setAttribute('data-unavailable', '');
+        this.root.dataset.state = 'paused';
+        this.renderButtons();
+        this.announce(`Sorry, ${this.track.title} could not be loaded.`);
+      });
+
+      // Artwork fallback (also covers images that failed before this ran).
+      const imgs = [els.art, ...this.root.querySelectorAll<HTMLImageElement>('.thumb')];
+      for (const img of imgs) {
+        const swap = () => {
+          if (!this.fallback || img.src.endsWith(this.fallback)) return;
+          brokenArt.add(img.src);
+          img.src = this.fallback;
+        };
+        img.addEventListener('error', swap);
+        if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) swap();
+      }
+    }
+
+    load(i: number) {
+      this.index = i;
+      this.loadedIndex = i;
+      this.reported = false;
+      this.pendingSeek = null;
+      this.audio.src = this.track.src;
+      this.render();
+    }
+
+    play(i?: number) {
+      if (i != null && (i !== this.index || this.loadedIndex !== i)) this.load(i);
+      else if (this.loadedIndex !== this.index) this.load(this.index);
+      this.audio.play().catch((err: DOMException) => {
+        // AbortError just means a newer load interrupted this one.
+        if (err?.name !== 'AbortError') {
+          this.root.dataset.state = 'paused';
+          this.renderButtons();
+        }
+      });
+    }
+
+    pause() {
+      this.audio.pause();
+    }
+
+    toggle() {
+      if (this.audio.paused) this.play();
+      else this.pause();
+    }
+
+    next() {
+      if (this.index < this.tracks.length - 1) this.go(this.index + 1);
+    }
+
+    prev() {
+      if (this.audio.currentTime > 3) this.seekTo(0);
+      else if (this.index > 0) this.go(this.index - 1);
+      else this.seekTo(0);
+    }
+
+    // Move to a track; keep playing if we were playing, otherwise just select it.
+    go(i: number) {
+      if (!this.audio.paused) this.play(i);
+      else {
+        this.index = i;
+        this.render();
+        if (active === this) updateMediaSession();
+      }
+    }
+
+    seekTo(t: number) {
+      if (this.loadedIndex !== this.index) {
+        // Nothing loaded yet (preload="none"): remember it for when playback starts.
+        this.load(this.index);
+        this.pendingSeek = t;
+        return;
+      }
+      if (this.audio.readyState >= 1) this.audio.currentTime = t;
+      else this.pendingSeek = t;
+    }
+
+    announce(msg: string) {
+      this.els.status.textContent = msg;
+    }
+
+    render() {
+      const { els, track } = this;
+      els.title.textContent = track.title;
+      els.artist.textContent = track.artist;
+      const art = new URL(track.artwork, location.href).href;
+      const want = brokenArt.has(art) ? this.fallback : track.artwork;
+      if (!els.art.src.endsWith(want)) els.art.src = want;
+      els.seek.setAttribute('aria-label', `Seek in ${track.title}`);
+      els.rows.forEach((row, i) => {
+        if (i === this.index) row.setAttribute('aria-current', 'true');
+        else row.removeAttribute('aria-current');
+      });
+      this.renderButtons();
+      this.renderProgress();
+    }
+
+    renderButtons() {
+      const playing = !this.audio.paused && this.loadedIndex === this.index;
+      const { els, track } = this;
+      els.toggle.setAttribute('aria-label', `${playing ? 'Pause' : 'Play'} ${track.title}`);
+      els.prev.disabled = false;
+      els.next.disabled = this.index >= this.tracks.length - 1;
+      els.rows.forEach((row, i) => {
+        const action = row.querySelector('[data-row-action]');
+        if (action) action.textContent = playing && i === this.index ? 'Pause ' : 'Play ';
+      });
+    }
+
+    renderProgress() {
+      if (this.dragging) return;
+      const isLoaded = this.loadedIndex === this.index;
+      const t = isLoaded ? this.audio.currentTime : 0;
+      const d = this.track.duration;
+      this.els.seek.max = String(Math.max(1, Math.round(d)));
+      this.els.seek.value = String(Math.floor(t));
+      this.els.total.textContent = formatTime(d);
+      this.paintTime(t);
+    }
+
+    paintTime(t: number) {
+      const d = this.track.duration || 1;
+      this.els.elapsed.textContent = formatTime(t);
+      this.els.seek.style.setProperty('--pct', `${Math.min(100, (t / d) * 100)}%`);
+      this.els.seek.setAttribute('aria-valuetext', `${formatTime(t)} of ${formatTime(d)}`);
+    }
+  }
+
+  // ---- Media Session (lock screen, headphones, hardware keys) ----
+
+  const ms = 'mediaSession' in navigator ? navigator.mediaSession : null;
+
+  function artworkType(url: string) {
+    const ext = url.split('?')[0].split('.').pop()?.toLowerCase();
+    return (
+      { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml' }[
+        ext || ''
+      ] || 'image/jpeg'
+    );
+  }
+
+  function updateMediaSession() {
+    if (!ms || !active) return;
+    const t = active.track;
+    let art = new URL(t.artwork, location.href).href;
+    if (brokenArt.has(art)) art = new URL(active.fallback, location.href).href;
+    ms.metadata = new MediaMetadata({
+      title: t.title,
+      artist: t.artist,
+      album: active.label,
+      artwork: [{ src: art, sizes: '512x512', type: artworkType(art) }],
+    });
+    setPlaybackState();
+  }
+
+  function setPlaybackState() {
+    if (!ms || !active) return;
+    ms.playbackState = active.audio.paused ? 'paused' : 'playing';
+  }
+
+  function setPositionState() {
+    if (!ms?.setPositionState || !active) return;
+    const a = active.audio;
+    if (!Number.isFinite(a.duration) || a.duration <= 0) return;
+    try {
+      ms.setPositionState({
+        duration: a.duration,
+        position: Math.min(a.currentTime, a.duration),
+        playbackRate: a.playbackRate,
+      });
+    } catch {
+      /* some browsers reject transient values; harmless */
+    }
+  }
+
+  function setHandler(action: MediaSessionAction, fn: MediaSessionActionHandler) {
+    try {
+      ms?.setActionHandler(action, fn);
+    } catch {
+      /* action not supported in this browser */
+    }
+  }
+
+  setHandler('play', () => (active ?? players[0])?.play());
+  setHandler('pause', () => active?.pause());
+  setHandler('previoustrack', () => active?.prev());
+  setHandler('nexttrack', () => active?.next());
+  setHandler('seekto', (d) => {
+    if (active && d.seekTime != null) active.seekTo(d.seekTime);
+  });
+
+  document
+    .querySelectorAll<HTMLElement>('[data-audio-player]')
+    .forEach((el) => players.push(new Player(el)));
+</script>
