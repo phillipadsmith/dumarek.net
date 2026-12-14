@@ -1,0 +1,15 @@
+# Serves dumarek.net's audio from R2 at https://dumarek-audio.<your-subdomain>.workers.dev
+# No DNS changes needed. See README.md → "Audio hosting".
+name = "dumarek-audio"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[r2_buckets]]
+binding = "AUDIO"
+bucket_name = "dumarek-audio"
+
+[vars]
+# Sites allowed to play the audio (checked against Referer / Origin).
+# localhost entries let `npm run dev` / `npm run preview` use the real bucket.
+ALLOWED_ORIGINS = "https://dumarek.net,https://www.dumarek.net,http://localhost:4321,http://localhost:4322"

@@ -50,7 +50,7 @@ _Source: `src/pages/index.astro` (uses `src/components/PlaylistSection.astro`)_
 - **Eyebrow label:** Track sheet
 - **Section title:** Recent work
 
-_Embeds Disco.ac playlist 28423054 (dark theme, tangerine accent)._
+_Self-hosted player (`src/components/AudioPlayer.astro`), tracks from `recentWork` in `src/data/tracks.ts`._
 
 ---
 
@@ -61,7 +61,7 @@ _Source: `src/pages/index.astro` (uses `src/components/PlaylistSection.astro`)_
 - **Eyebrow label:** Instrumentals
 - **Section title:** Recent instrumentals
 
-_Embeds Disco.ac playlist 29054005 (dark theme, tangerine accent)._
+_Self-hosted player (`src/components/AudioPlayer.astro`), tracks from `recentInstrumentals` in `src/data/tracks.ts`._
 
 ---
 
