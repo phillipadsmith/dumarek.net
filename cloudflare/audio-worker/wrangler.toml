@@ -11,4 +11,5 @@ bucket_name = "dumarek-audio"
 
 [vars]
 # Sites allowed to play the audio (checked against Referer / Origin).
-ALLOWED_ORIGINS = "https://dumarek.net,https://www.dumarek.net"
+# localhost entries let `npm run dev` / `npm run preview` use the real bucket.
+ALLOWED_ORIGINS = "https://dumarek.net,https://www.dumarek.net,http://localhost:4321,http://localhost:4322"
