@@ -14,24 +14,25 @@ The "Recent work" and "Recent instrumentals" sections use a self-hosted
 player (`src/components/AudioPlayer.astro`). Track lists live in
 `src/data/tracks.ts`.
 
-### Files to drop in
+### Files
 
-Placeholder entries in `src/data/tracks.ts` expect these exact paths. Keep
-the names, or change both the file and its entry.
+Each entry in `src/data/tracks.ts` names its MP3 (`file`) and optional
+artwork (`art`). Current files in `public/audio/`:
 
-| Section | Audio (`public/audio/`) | Artwork (`public/artwork/`) |
+| Section | Audio | Artwork (`public/artwork/`, not yet supplied) |
 | --- | --- | --- |
-| Recent work 1 | `recent-work-01.mp3` | `recent-work-01.jpg` |
-| Recent work 2 | `recent-work-02.mp3` | `recent-work-02.jpg` |
-| Recent work 3 | `recent-work-03.mp3` | `recent-work-03.jpg` |
-| Recent work 4 | `recent-work-04.mp3` | `recent-work-04.jpg` |
-| Instrumentals 1 | `recent-instrumentals-01.mp3` | `recent-instrumentals-01.jpg` |
-| Instrumentals 2 | `recent-instrumentals-02.mp3` | `recent-instrumentals-02.jpg` |
-| Instrumentals 3 | `recent-instrumentals-03.mp3` | `recent-instrumentals-03.jpg` |
+| Recent work | `believin.mp3` | `believin.jpg` |
+| Recent work | `cant-interrupt-this-party.mp3` | `cant-interrupt-this-party.jpg` |
+| Instrumentals | `floating-away.mp3` | `floating-away.jpg` |
+| Instrumentals | `vibes-all-day.mp3` | `vibes-all-day.jpg` |
+| Instrumentals | `disco-seed.mp3` | `disco-seed.jpg` |
+| Instrumentals | `the-seed.mp3` | `the-seed.jpg` |
+| Instrumentals | `express-yo-self.mp3` | `express-yo-self.jpg` |
+| Instrumentals | `martini-dry.mp3` | `martini-dry.jpg` |
 
-For each track, also set the real `title` and `duration` (seconds) in
-`src/data/tracks.ts`. Add or remove `track({...})` lines for more or
-fewer tracks; `id` must be unique across both lists.
+To add artwork, drop the JPG in and add `art: 'believin.jpg'` to that
+track's entry. To add a track, add a `track({...})` line; `id` must be
+unique across both lists.
 
 - **Audio:** MP3, 128–192 kbps. A 4-minute track at 192 kbps is about
   6 MB, far under GitHub's 100 MB file limit.

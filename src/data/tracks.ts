@@ -4,7 +4,7 @@
 // into public/artwork/ using the file names below (or change the names here),
 // then fill in the real title and duration. See README.md → "Audio player".
 //
-// PLACEHOLDER entries are marked with TODO. Replace them before deploying.
+// Artwork is still missing for every track; the player shows a placeholder disc.
 
 import { audioUrl, artworkUrl } from '../lib/media';
 
@@ -49,16 +49,17 @@ function track({ file, art, artist, ...rest }: TrackInput): Track {
 }
 
 export const recentWork: Track[] = [
-  // TODO: replace with the real tracks from the "Recent work" Disco playlist.
-  track({ id: 'work-01', title: 'Placeholder: Recent work 1', file: 'recent-work-01.mp3', art: 'recent-work-01.jpg', duration: 210 }),
-  track({ id: 'work-02', title: 'Placeholder: Recent work 2', file: 'recent-work-02.mp3', art: 'recent-work-02.jpg', duration: 195 }),
-  track({ id: 'work-03', title: 'Placeholder: Recent work 3', file: 'recent-work-03.mp3', art: 'recent-work-03.jpg', duration: 230 }),
-  track({ id: 'work-04', title: 'Placeholder: Recent work 4', file: 'recent-work-04.mp3', art: 'recent-work-04.jpg', duration: 184 }),
+  // TODO: add artwork (art: 'believin.jpg') once exported.
+  track({ id: 'work-believin', title: 'Believin', file: 'believin.mp3', duration: 215 }),
+  track({ id: 'work-cant-interrupt-this-party', title: "Can't interupt this party", file: 'cant-interrupt-this-party.mp3', duration: 210 }),
 ];
 
 export const recentInstrumentals: Track[] = [
-  // TODO: replace with the real tracks from the "Recent instrumentals" Disco playlist.
-  track({ id: 'inst-01', title: 'Placeholder: Instrumental 1', file: 'recent-instrumentals-01.mp3', art: 'recent-instrumentals-01.jpg', duration: 176 }),
-  track({ id: 'inst-02', title: 'Placeholder: Instrumental 2', file: 'recent-instrumentals-02.mp3', art: 'recent-instrumentals-02.jpg', duration: 202 }),
-  track({ id: 'inst-03', title: 'Placeholder: Instrumental 3', file: 'recent-instrumentals-03.mp3', art: 'recent-instrumentals-03.jpg', duration: 188 }),
+  // TODO: add artwork (art: '<name>.jpg') once exported.
+  track({ id: 'inst-floating-away', title: 'Floating Away', file: 'floating-away.mp3', duration: 212, year: 2026, notes: '120 BPM · G minor' }),
+  track({ id: 'inst-vibes-all-day', title: 'Vibes All Day', file: 'vibes-all-day.mp3', duration: 149, year: 2025, notes: '100 BPM · A# minor' }),
+  track({ id: 'inst-disco-seed', title: 'Disco Seed', file: 'disco-seed.mp3', duration: 187, year: 2025, notes: '100 BPM · F# minor' }),
+  track({ id: 'inst-the-seed', title: 'The Seed', file: 'the-seed.mp3', duration: 184, year: 2025, notes: '130 BPM · D minor' }),
+  track({ id: 'inst-express-yo-self', title: 'Express Yo Self', file: 'express-yo-self.mp3', duration: 155, year: 2026, notes: '110 BPM · Bb minor' }),
+  track({ id: 'inst-martini-dry', title: 'Martini Dry', file: 'martini-dry.mp3', duration: 265, notes: '117 BPM' }),
 ];
